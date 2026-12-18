@@ -1,0 +1,11 @@
+[ 1056.806757] sbpipe: init started
+[ 1056.813283] sbpipe: loaded, 2 devices at 240:0, capacity 4096 (trace=0)
+[ 1069.689134] sbpipe: unloaded
+[ 1069.755572] sbpipe: init started
+[ 1069.755655] sbpipe: capacity must be 64 .. 65536, got 10
+[ 1069.822604] sbpipe: init started
+[ 1069.824919] sbpipe: loaded, 2 devices at 240:0, capacity 128 (trace=0)
+[ 1071.742322] sbpipe: unloaded
+[ 1071.804776] sbpipe: init started
+[ 1071.807243] sbpipe: loaded, 2 devices at 240:0, capacity 4096 (trace=0)
+[ 1156.821072] sbpipe: unloaded

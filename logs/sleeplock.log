@@ -1,0 +1,69 @@
+sbpipe test, Fri Dec 18 17:28:53 UTC 2026
+kernel 7.0.0-44-generic, 4 CPU, module broken/sleeplock/sbpipe.ko
+T00 insmod: major dong, /dev/sbpipe0..1 va class tu tao
+240 sbpipe
+crw------- 1 root root 240, 0 Dec 18 17:28 /dev/sbpipe0
+crw------- 1 root root 240, 1 Dec 18 17:28 /dev/sbpipe1
+/sys/class/sbpipe
+    capacity = 4096
+T00 PASS
+T01 read() co du lieu: byte cu nhat truoc, doc xong thi xoa
+T01 PASS
+T02 read() buffer rong, con writer: ngu den khi co du lieu
+T02 PASS
+T03 read() buffer rong, khong con writer: tra ve 0 (EOF)
+T03 PASS
+T04 write() con cho: luu nhieu nhat co the, tra ve so byte
+T04 PASS
+T05 write() buffer day: ngu den khi reader giai phong cho
+    T05 bi treo, timeout phai dung lai
+T05 FAIL
+T06 write() <= 64 byte: luu tron mot lan, khong bi tach
+    T06 bi treo, timeout phai dung lai
+T06 FAIL
+T07 O_NONBLOCK: le ra phai ngu thi tra ve EAGAIN
+T07 PASS
+T08 tin hieu khi dang ngu: -ERESTARTSYS (EINTR)
+T08 PASS
+T09 con tro user sai: EFAULT, buffer khong doi
+T09 PASS
+T10 poll(): doc duoc khi co du lieu, ghi duoc khi con cho
+T10 PASS
+T12 stream: lseek/pread/pwrite tra ve ESPIPE
+T12 PASS
+T13 hai thiet bi khong dung chung trang thai
+T13 PASS
+T14 tham so capacity: kiem tra khi nap, ring dung kich thuoc
+insmod: ERROR: could not insert module broken/sleeplock/sbpipe.ko: Invalid parameters
+    capacity = 128
+T04 write() con cho: luu nhieu nhat co the, tra ve so byte
+T04 PASS
+T06 write() <= 64 byte: luu tron mot lan, khong bi tach
+T14 FAIL
+T15 stress 4W/4R: moi byte doc dung mot lan, khong tron
+    4 writer, 4 reader, 60 s, moi ban ghi 48 byte
+    da doc 30720 byte
+    treo: 10 s khong doc duoc byte nao
+    writer 0: gui 161, nhan 118
+    writer 1: gui 87, nhan 45
+    writer 2: gui 251, nhan 251
+    writer 3: gui 226, nhan 226
+    tong 725 ban ghi, hong 0, sai thu tu 0, doc thieu 0
+T15 FAIL
+T15 FAIL
+T16 1W/1R kich thuoc ngau nhien: dong byte dung thu tu
+    1 writer, 1 reader, 20 s, kich thuoc 1..4096
+    da doc 0 byte
+    treo: 10 s khong doc duoc byte nao
+    gui 4096 byte, nhan 0 byte, loi 3
+T16 FAIL
+T16 FAIL
+T11 rmmod khi con file mo bi tu choi; dong het thi go sach
+rmmod: ERROR: Module sbpipe is in use
+    rmmod bi tu choi khi fd 3 con mo
+    rmmod xong khong con gi
+T11 PASS
+T17 dmesg khong co Oops/BUG/WARNING trong ca lan chay
+    0 dong loi trong logs/dmesg.log
+T17 PASS
+FAIL: T05 T06 T14 T15 T16

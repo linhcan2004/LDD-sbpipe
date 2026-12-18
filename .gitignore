@@ -1,0 +1,11 @@
+*.o
+*.ko
+*.mod
+*.mod.c
+*.cmd
+Module.symvers
+modules.order
+tests/sbtest
+tests/stress
+logs/out
+logs/kernel
