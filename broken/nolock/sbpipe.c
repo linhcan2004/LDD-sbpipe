@@ -12,8 +12,8 @@
 #include <linux/poll.h>
 
 #define NDEVS		2
-#define ATOMIC_MAX	64		/* a write this small is never split */
-#define CAP_MAX		65536		/* the largest capacity we accept */
+#define ATOMIC_MAX	64
+#define CAP_MAX		65536
 
 static int trace;
 module_param(trace, int, 0444);
@@ -24,32 +24,32 @@ module_param(capacity, int, 0444);
 MODULE_PARM_DESC(capacity, "ring size of each device in bytes: 64 .. 65536");
 
 struct sbpipe_dev {
-	char	data[CAP_MAX];		/* the ring: first capacity bytes  */
-	size_t	head;			/* oldest byte: 0 .. capacity-1    */
-	size_t	count;			/* bytes waiting: 0 .. capacity    */
-	int	writers;		/* files open with FMODE_WRITE     */
-	struct mutex lock;		/* guards head, count, writers     */
-	wait_queue_head_t rq;		/* readers sleep here: no data     */
-	wait_queue_head_t wq;		/* writers sleep here: no space    */
-	struct cdev cdev;		/* its entry in the char-device map */
+	char	data[CAP_MAX];
+	size_t	head;
+	size_t	count;
+	int	writers;
+	struct mutex lock;
+	wait_queue_head_t rq;
+	wait_queue_head_t wq;
+	struct cdev cdev;
 };
 
-static struct sbpipe_dev devs[NDEVS];	/* one per device: state is not shared */
-static dev_t base_dev;			/* our first number: the kernel picks it */
-static struct class *sb_class;		/* /sys/class/sbpipe */
+static struct sbpipe_dev devs[NDEVS];
+static dev_t base_dev;
+static struct class *sb_class;
 
-static dev_t sb_devt(int i)		/* the number of device i */
+static dev_t sb_devt(int i)
 {
 	return MKDEV(MAJOR(base_dev), MINOR(base_dev) + i);
 }
 
 static int sbpipe_open(struct inode *inode, struct file *file)
 {
-	struct sbpipe_dev *dev =		/* 1 find */
+	struct sbpipe_dev *dev =
 		container_of(inode->i_cdev, struct sbpipe_dev, cdev);
 
-	file->private_data = dev;		/* 2 park */
-	if (file->f_mode & FMODE_WRITE) {	/* 3 count writers: EOF needs it */
+	file->private_data = dev;
+	if (file->f_mode & FMODE_WRITE) {
 		mutex_lock(&dev->lock);
 		dev->writers++;
 		mutex_unlock(&dev->lock);
@@ -57,7 +57,7 @@ static int sbpipe_open(struct inode *inode, struct file *file)
 	if (trace)
 		pr_info("sbpipe: open, minor %u (dev %td)\n",
 			iminor(inode), dev - devs);
-	return stream_open(inode, file);	/* 4 no position: lseek gives ESPIPE */
+	return stream_open(inode, file);
 }
 
 static int sbpipe_release(struct inode *inode, struct file *file)
@@ -68,7 +68,7 @@ static int sbpipe_release(struct inode *inode, struct file *file)
 		mutex_lock(&dev->lock);
 		dev->writers--;
 		mutex_unlock(&dev->lock);
-		wake_up_interruptible(&dev->rq);	/* last writer gone: readers see EOF */
+		wake_up_interruptible(&dev->rq);
 	}
 	if (trace)
 		pr_info("sbpipe: release, dev %td\n", dev - devs);
@@ -83,27 +83,27 @@ static ssize_t sbpipe_read(struct file *file, char __user *buf,
 
 	if (count == 0)
 		return 0;
-	while (dev->count == 0) {			/* 1 wait for data */
+	while (dev->count == 0) {
 		if (dev->writers == 0) {
-			return 0;			/* empty, no writer: EOF */
+			return 0;
 		}
 		if (file->f_flags & O_NONBLOCK)
 			return -EAGAIN;
 		if (wait_event_interruptible(dev->rq,
 				dev->count > 0 || dev->writers == 0))
-			return -ERESTARTSYS;		/* a signal woke us */
+			return -ERESTARTSYS;
 	}
 
-	n = min_t(size_t, count, dev->count);		/* 2 clamp  */
-	first = min_t(size_t, n, capacity - dev->head);	/*   up to the end of the ring */
-	if (copy_to_user(buf, dev->data + dev->head, first) ||		/* 3 copy */
+	n = min_t(size_t, count, dev->count);
+	first = min_t(size_t, n, capacity - dev->head);
+	if (copy_to_user(buf, dev->data + dev->head, first) ||
 	    copy_to_user(buf + first, dev->data, n - first)) {
-		return -EFAULT;				/* nothing taken */
+		return -EFAULT;
 	}
-	dev->head = (dev->head + n) % capacity;		/* 4 commit */
+	dev->head = (dev->head + n) % capacity;
 	dev->count -= n;
 
-	wake_up_interruptible(&dev->wq);		/* 5 space for writers */
+	wake_up_interruptible(&dev->wq);
 	if (trace)
 		pr_info("sbpipe: read %zu bytes from dev %td\n", n, dev - devs);
 	return n;
@@ -117,25 +117,25 @@ static ssize_t sbpipe_write(struct file *file, const char __user *buf,
 
 	if (count == 0)
 		return 0;
-	need = count <= ATOMIC_MAX ? count : 1;		/* small: all or nothing */
-	while (dev->count + need > capacity) {		/* 1 wait for space */
+	need = count <= ATOMIC_MAX ? count : 1;
+	while (dev->count + need > capacity) {
 		if (file->f_flags & O_NONBLOCK)
 			return -EAGAIN;
 		if (wait_event_interruptible(dev->wq,
 				dev->count + need <= capacity))
-			return -ERESTARTSYS;		/* a signal woke us */
+			return -ERESTARTSYS;
 	}
 
-	n = min_t(size_t, count, capacity - dev->count);	/* 2 clamp */
-	tail = (dev->head + dev->count) % capacity;		/*   first free slot */
+	n = min_t(size_t, count, capacity - dev->count);
+	tail = (dev->head + dev->count) % capacity;
 	first = min_t(size_t, n, capacity - tail);
-	if (copy_from_user(dev->data + tail, buf, first) ||	/* 3 copy */
+	if (copy_from_user(dev->data + tail, buf, first) ||
 	    copy_from_user(dev->data, buf + first, n - first)) {
-		return -EFAULT;				/* count unchanged: nothing stored */
+		return -EFAULT;
 	}
-	dev->count += n;				/* 4 commit */
+	dev->count += n;
 
-	wake_up_interruptible(&dev->rq);		/* 5 data for readers */
+	wake_up_interruptible(&dev->rq);
 	if (trace)
 		pr_info("sbpipe: write %zu bytes to dev %td\n", n, dev - devs);
 	return n;
@@ -146,22 +146,21 @@ static __poll_t sbpipe_poll(struct file *file, poll_table *wait)
 	struct sbpipe_dev *dev = file->private_data;
 	__poll_t mask = 0;
 
-	poll_wait(file, &dev->rq, wait);		/* 1 wake me on either queue */
+	poll_wait(file, &dev->rq, wait);
 	poll_wait(file, &dev->wq, wait);
 
-	mutex_lock(&dev->lock);				/* 2 look at the state */
+	mutex_lock(&dev->lock);
 	if (dev->count > 0)
-		mask |= EPOLLIN | EPOLLRDNORM;		/* something to read */
+		mask |= EPOLLIN | EPOLLRDNORM;
 	if (dev->count < capacity)
-		mask |= EPOLLOUT | EPOLLWRNORM;		/* room to write     */
+		mask |= EPOLLOUT | EPOLLWRNORM;
 	mutex_unlock(&dev->lock);
 	return mask;
 }
 
-/* One table of code for every device: code is shared, state is not.
- * No .llseek: stream_open() already makes lseek() fail with ESPIPE */
+/* One table of code for every device: code is shared, state is not */
 static const struct file_operations sbpipe_fops = {
-	.owner		= THIS_MODULE,	/* pin the module while a file is open */
+	.owner		= THIS_MODULE,
 	.open		= sbpipe_open,
 	.release	= sbpipe_release,
 	.read		= sbpipe_read,
@@ -172,12 +171,12 @@ static const struct file_operations sbpipe_fops = {
 static int __init sbpipe_init(void)
 {
 	struct device *d;
-	int ret, i;			/* i signed: the ladder counts down past 0 */
+	int ret, i;
 
 	pr_info("sbpipe: init started\n");
 	if (trace != 0 && trace != 1) {
 		pr_err("sbpipe: trace must be 0 or 1, got %d\n", trace);
-		return -EINVAL;		/* exit() will not be called */
+		return -EINVAL;
 	}
 	if (capacity < ATOMIC_MAX || capacity > CAP_MAX) {
 		pr_err("sbpipe: capacity must be %d .. %d, got %d\n",
@@ -186,7 +185,7 @@ static int __init sbpipe_init(void)
 	}
 	ret = alloc_chrdev_region(&base_dev, 0, NDEVS, "sbpipe");
 	if (ret)
-		return ret;		/* first resource: nothing to undo */
+		return ret;
 
 	sb_class = class_create("sbpipe");
 	if (IS_ERR(sb_class)) {
@@ -201,8 +200,8 @@ static int __init sbpipe_init(void)
 		init_waitqueue_head(&devs[i].wq);
 
 		cdev_init(&devs[i].cdev, &sbpipe_fops);
-		devs[i].cdev.owner = THIS_MODULE;	/* after cdev_init(): it zeroes the cdev */
-		ret = cdev_add(&devs[i].cdev, sb_devt(i), 1);	/* live from here on */
+		devs[i].cdev.owner = THIS_MODULE;
+		ret = cdev_add(&devs[i].cdev, sb_devt(i), 1);
 		if (ret)
 			goto err_devices;
 
@@ -219,9 +218,9 @@ static int __init sbpipe_init(void)
 	return 0;
 
 err_cdev:
-	cdev_del(&devs[i].cdev);	/* device i's own half */
+	cdev_del(&devs[i].cdev);
 err_devices:
-	while (--i >= 0) {		/* devices i-1 .. 0, newest first */
+	while (--i >= 0) {
 		device_destroy(sb_class, sb_devt(i));
 		cdev_del(&devs[i].cdev);
 	}
@@ -235,12 +234,12 @@ static void __exit sbpipe_exit(void)
 {
 	int i = NDEVS;
 
-	while (--i >= 0) {		/* the same ladder, every device built */
-		device_destroy(sb_class, sb_devt(i));	/* the node goes */
-		cdev_del(&devs[i].cdev);		/* no new opens */
+	while (--i >= 0) {
+		device_destroy(sb_class, sb_devt(i));
+		cdev_del(&devs[i].cdev);
 	}
 	class_destroy(sb_class);
-	unregister_chrdev_region(base_dev, NDEVS);	/* same first, same count */
+	unregister_chrdev_region(base_dev, NDEVS);
 	pr_info("sbpipe: unloaded\n");
 }
 

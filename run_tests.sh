@@ -1,8 +1,6 @@
 #!/bin/sh
 # ELT3297: sbpipe - run every test case, exit 0 only if all pass
-#   sudo ./run_tests.sh                           the real driver, stress 60 s
-#   sudo ./run_tests.sh sbpipe.ko 10              stress 10 s only (a quick try)
-#   sudo ./run_tests.sh broken/nolock/sbpipe.ko   a driver that must fail
+# usage: sudo ./run_tests.sh [module.ko] [stress seconds]
 
 KO=${1:-sbpipe.ko}
 SECS=${2:-60}
@@ -11,7 +9,7 @@ DMESG=logs/dmesg.log
 BAD='Oops|BUG|WARNING|Call Trace'
 failed=""
 
-# run ID command...: keep the output, then check what the kernel said
+# run one test, save its output and check dmesg
 run() {
 	id=$1
 	shift
@@ -33,7 +31,7 @@ run() {
 	fi
 }
 
-# T00: insmod - dynamic major, both nodes and the class appear by themselves
+# T00: insmod, nodes and class are created
 t00() {
 	echo "T00 insmod: major dong, /dev/sbpipe0..1 va class tu tao"
 	insmod $KO || return 1
@@ -44,7 +42,7 @@ t00() {
 	echo "T00 PASS"
 }
 
-# T14: capacity is a module parameter, checked at load
+# T14: capacity parameter
 t14() {
 	echo "T14 tham so capacity: kiem tra khi nap, ring dung kich thuoc"
 	rmmod sbpipe
@@ -60,12 +58,12 @@ t14() {
 	timeout 30 tests/sbtest T04 || ok=0
 	timeout 30 tests/sbtest T06 || ok=0
 	rmmod sbpipe
-	insmod $KO			# back to 4096 for the other tests
+	insmod $KO
 	[ $ok -eq 1 ] || return 1
 	echo "T14 PASS"
 }
 
-# T11: rmmod is refused while a file is open; afterwards nothing is left
+# T11: rmmod with a file open
 t11() {
 	echo "T11 rmmod khi con file mo bi tu choi; dong het thi go sach"
 	exec 3< /dev/sbpipe0
@@ -93,7 +91,7 @@ t11() {
 	echo "T11 PASS"
 }
 
-# T17: no Oops, BUG or WARNING in the whole run
+# T17: dmesg is clean
 t17() {
 	echo "T17 dmesg khong co Oops/BUG/WARNING trong ca lan chay"
 	n=$(grep -cE "$BAD" $DMESG)
@@ -109,7 +107,7 @@ fi
 mkdir -p logs
 rm -f $LOG $DMESG
 rmmod sbpipe 2> /dev/null
-dmesg -c > /dev/null			# from here on, every kernel line is ours
+dmesg -c > /dev/null
 
 echo "sbpipe test, $(date)" | tee -a $LOG
 echo "kernel $(uname -r), $(nproc) CPU, module $KO" | tee -a $LOG

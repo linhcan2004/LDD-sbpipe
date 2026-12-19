@@ -3,9 +3,9 @@
 #include <signal.h>
 #include <poll.h>
 
-static int cap;				/* ring size of the loaded module */
-static int failed;			/* set by check(), read by main() */
-char *bad_ptr = (char *)1;		/* an address no process owns */
+static int cap;
+static int failed;
+char *bad_ptr = (char *)1;
 
 static void check(int ok, const char *what)
 {
@@ -19,12 +19,12 @@ static void check(int ok, const char *what)
 struct call {
 	pthread_t th;
 	int	fd;
-	int	wr;			/* 0 = read(), 1 = write() */
+	int	wr;
 	char	*buf;
 	size_t	len;
-	ssize_t	ret;			/* what the call returned */
-	int	err;			/* errno after it         */
-	volatile int done;		/* 1 once it came back    */
+	ssize_t	ret;
+	int	err;
+	volatile int done;
 };
 
 static void *call_thread(void *arg)
@@ -50,7 +50,7 @@ static void start_call(struct call *c, int fd, int wr, char *buf, size_t len)
 	pthread_create(&c->th, NULL, call_thread, c);
 }
 
-static int wait_done(struct call *c, int ms)	/* 1: it came back in time */
+static int wait_done(struct call *c, int ms)
 {
 	int i;
 
@@ -70,7 +70,7 @@ static void pattern(char *p, int n, int seed)
 		p[i] = 'A' + (i + seed) % 26;
 }
 
-static int read_all(int fd, char *buf, int max)	/* fd is O_NONBLOCK */
+static int read_all(int fd, char *buf, int max)
 {
 	int got = 0, r;
 
@@ -119,10 +119,10 @@ static void t03(void)
 	int r = open_dev(DEV0, O_RDONLY);
 	int w;
 
-	start_call(&c, r, 0, buf, sizeof(buf));		/* a: no writer at all */
+	start_call(&c, r, 0, buf, sizeof(buf));
 	check(wait_done(&c, 1000) && c.ret == 0, "no writer: read must give 0 at once");
 
-	w = open_dev(DEV0, O_WRONLY);			/* b: the last writer leaves */
+	w = open_dev(DEV0, O_WRONLY);
 	start_call(&c, r, 0, buf, sizeof(buf));
 	check(!wait_done(&c, 1000), "read must sleep while a writer is open");
 	close(w);
@@ -184,7 +184,7 @@ static void t06(void)
 	check(write(w, a, cap - 30) == cap - 30, "leave 30 bytes free");
 	check(write(wn, b, 40) == -1 && errno == EAGAIN, "40 into 30 free: EAGAIN, not 30");
 
-	start_call(&c, w, 1, b, 40);			/* blocking: must wait for 40 */
+	start_call(&c, w, 1, b, 40);
 	check(!wait_done(&c, 1000), "write 40 must wait with 30 free");
 	check(read(r, buf, 5) == 5, "free 35");
 	check(!wait_done(&c, 500), "write 40 must still wait with 35 free");
@@ -222,7 +222,7 @@ static void t07(void)
 
 static void on_sig(int sig)
 {
-	(void)sig;			/* only to interrupt the sleeping call */
+	(void)sig;
 }
 
 /* T08: a signal while asleep - -ERESTARTSYS, seen by the program as EINTR */
@@ -236,7 +236,7 @@ static void t08(void)
 	int rn = open_dev(DEV0, O_RDONLY | O_NONBLOCK);
 
 	memset(&sa, 0, sizeof(sa));
-	sa.sa_handler = on_sig;			/* no SA_RESTART: the call ends */
+	sa.sa_handler = on_sig;
 	sigaction(SIGUSR1, &sa, NULL);
 
 	start_call(&c, r, 0, buf, sizeof(buf));
@@ -278,7 +278,7 @@ static void t09(void)
 	close(w);
 }
 
-static void *late_write(void *arg)		/* 0.5 s later: put one byte in */
+static void *late_write(void *arg)
 {
 	int fd = *(int *)arg;
 
@@ -287,7 +287,7 @@ static void *late_write(void *arg)		/* 0.5 s later: put one byte in */
 	return NULL;
 }
 
-static void *late_read(void *arg)		/* 0.5 s later: take one byte out */
+static void *late_read(void *arg)
 {
 	int fd = *(int *)arg;
 	char ch;
@@ -318,14 +318,14 @@ static void t10(void)
 	poll(&pf, 1, 0);
 	check((pf.revents & POLLIN) && !(pf.revents & POLLOUT), "full: POLLIN only");
 
-	pf.fd = w;					/* full: sleep in poll() until room */
+	pf.fd = w;
 	pf.events = POLLOUT;
 	pthread_create(&th, NULL, late_read, &r);
 	check(poll(&pf, 1, 3000) == 1 && (pf.revents & POLLOUT),
 	      "poll(POLLOUT) must wake when a reader takes a byte");
 	pthread_join(th, NULL);
 
-	read_all(r, got, cap);				/* empty: sleep until data */
+	read_all(r, got, cap);
 	pf.fd = r;
 	pf.events = POLLIN;
 	pthread_create(&th, NULL, late_write, &w);
@@ -401,7 +401,7 @@ int main(int argc, char **argv)
 		printf("usage: %s T01\n", argv[0]);
 		return 2;
 	}
-	setvbuf(stdout, NULL, _IONBF, 0);	/* every line reaches the log at once */
+	setvbuf(stdout, NULL, _IONBF, 0);
 	cap = read_capacity();
 	for (i = 0; i < n; i++) {
 		if (strcmp(argv[1], tests[i].id))

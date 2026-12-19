@@ -10,12 +10,12 @@ all: module tests broken
 module:
 	$(MAKE) -C $(KDIR) M=$(PWD) modules
 
-# test programs: static, so they run in the VM whatever its libc
+# test programs
 tests:
 	gcc -O2 -Wall -static -pthread -o tests/sbtest tests/sbtest.c
 	gcc -O2 -Wall -static -pthread -o tests/stress tests/stress.c
 
-# drivers broken on purpose, to show the tests catch real bugs
+# broken drivers
 broken:
 	$(MAKE) -C $(KDIR) M=$(PWD)/broken/nolock modules
 	$(MAKE) -C $(KDIR) M=$(PWD)/broken/sleeplock modules

@@ -4,33 +4,33 @@
 #include "common.h"
 #include <time.h>
 
-#define REC		48		/* one record = one write(): <= 64, never split */
-#define NW		4		/* writers */
-#define NR		4		/* readers */
-#define STALL_SECS	10		/* no byte moved this long: a hang */
-#define END_SECS	30		/* readers must see EOF this soon after the writers stop */
+#define REC		48
+#define NW		4
+#define NR		4
+#define STALL_SECS	10
+#define END_SECS	30
 
 struct rec {
-	int	w;			/* which writer        */
-	int	seq;			/* 0, 1, 2 ...         */
-	unsigned char pay[REC - 8];	/* depends on w and seq */
+	int	w;
+	int	seq;
+	unsigned char pay[REC - 8];
 };
 
-struct wstat {				/* what one writer sent */
+struct wstat {
 	int	fd, id, err;
-	long long n, sum;		/* records, sum of their seq */
+	long long n, sum;
 };
 
-struct rstat {				/* what one reader got */
+struct rstat {
 	int	fd, err;
-	long long n[NW], sum[NW];	/* per writer */
+	long long n[NW], sum[NW];
 	long long bad, order, shortrd;
-	volatile long long moved;	/* bytes read so far */
-	volatile int done;		/* 1 after EOF */
+	volatile long long moved;
+	volatile int done;
 };
 
 static int secs = 60, cap;
-static time_t stop_at;			/* writers stop here */
+static time_t stop_at;
 static struct wstat ws[NW];
 static struct rstat rs[NR];
 
@@ -44,7 +44,7 @@ static void make_rec(struct rec *r, int w, int seq)
 		r->pay[i] = w * 7 + seq + i;
 }
 
-static int rec_ok(struct rec *r)	/* any mixed-in byte shows here */
+static int rec_ok(struct rec *r)
 {
 	struct rec good;
 
@@ -64,7 +64,7 @@ static void *writer(void *arg)
 	while (time(NULL) < stop_at) {
 		make_rec(&r, s->id, seq);
 		ret = write(s->fd, &r, REC);
-		if (ret != REC) {		/* short = split record, -1 = error */
+		if (ret != REC) {
 			printf("    writer %d: write tra ve %zd\n", s->id, ret);
 			s->err = 1;
 			break;
@@ -73,7 +73,7 @@ static void *writer(void *arg)
 		s->sum += seq;
 		seq++;
 	}
-	close(s->fd);				/* the last close lets readers see EOF */
+	close(s->fd);
 	return NULL;
 }
 
@@ -90,23 +90,23 @@ static void *reader(void *arg)
 	for (;;) {
 		ret = read(s->fd, &r, REC);
 		if (ret == 0)
-			break;			/* EOF: every writer closed */
+			break;
 		if (ret < 0) {
 			printf("    reader: read tra ve -1 (errno %d)\n", errno);
 			s->err = 1;
 			break;
 		}
 		s->moved += ret;
-		if (ret != REC) {		/* writes are 48 each: so are reads */
+		if (ret != REC) {
 			s->shortrd++;
 			continue;
 		}
 		if (!rec_ok(&r)) {
-			s->bad++;		/* mixed or garbage bytes */
+			s->bad++;
 			continue;
 		}
 		if (r.seq <= last[r.w])
-			s->order++;		/* first in, first out: seq only grows */
+			s->order++;
 		last[r.w] = r.seq;
 		s->n[r.w]++;
 		s->sum[r.w] += r.seq;
@@ -159,7 +159,7 @@ static int run_rec(void)
 	int i, j, err = 0;
 
 	printf("    %d writer, %d reader, %d s, moi ban ghi %d byte\n", NW, NR, secs, REC);
-	for (i = 0; i < NW; i++) {		/* every writer open BEFORE any read */
+	for (i = 0; i < NW; i++) {
 		ws[i].id = i;
 		ws[i].fd = open_dev(DEV0, O_WRONLY);
 	}
@@ -172,7 +172,7 @@ static int run_rec(void)
 		pthread_create(&th[i], NULL, writer, &ws[i]);
 
 	if (watch(NR))
-		err = 1;			/* exit() later kills the stuck threads */
+		err = 1;
 	else
 		for (i = 0; i < NW + NR; i++)
 			pthread_join(th[i], NULL);
@@ -185,7 +185,7 @@ static int run_rec(void)
 		}
 		printf("    writer %d: gui %lld, nhan %lld\n", i, ws[i].n, n);
 		if (n != ws[i].n || sum != ws[i].sum)
-			err = 1;		/* lost or read twice */
+			err = 1;
 		total += ws[i].n;
 		err |= ws[i].err;
 	}
@@ -200,13 +200,13 @@ static int run_rec(void)
 	return err || bad || order || shortrd;
 }
 
-/* T16: one byte stream, sizes 1 .. capacity: partial writes and wrap-around happen */
+/* T16: one writer, one reader, random sizes */
 static long long st_sent, st_got;
 static int st_err;
 
 static unsigned char byte_at(long long k)
 {
-	return k % 251;			/* 251 is prime: never lines up with the ring */
+	return k % 251;
 }
 
 static void *st_writer(void *arg)
@@ -226,7 +226,7 @@ static void *st_writer(void *arg)
 			st_err = 1;
 			break;
 		}
-		st_sent += ret;			/* cut short? the rest goes next time */
+		st_sent += ret;
 	}
 	close(fd);
 	free(buf);
@@ -249,7 +249,7 @@ static void *st_reader(void *arg)
 		}
 		for (i = 0; i < ret; i++)
 			if (buf[i] != byte_at(st_got + i))
-				st_err = 2;	/* wrong byte: lost, doubled or out of order */
+				st_err = 2;
 		st_got += ret;
 		rs[0].moved += ret;
 	}

@@ -20,12 +20,12 @@ static int open_dev(const char *path, int flags)
 
 	if (fd < 0) {
 		printf("    cannot open %s: %s\n", path, strerror(errno));
-		exit(2);		/* nothing else can run */
+		exit(2);
 	}
 	return fd;
 }
 
-static int read_capacity(void)		/* the module parameter, from sysfs */
+static int read_capacity(void)
 {
 	FILE *f = fopen(CAPFILE, "r");
 	int cap = 0;
@@ -38,7 +38,7 @@ static int read_capacity(void)		/* the module parameter, from sysfs */
 	return cap;
 }
 
-static void drain(const char *path)	/* empty the ring before a test */
+static void drain(const char *path)
 {
 	char buf[256];
 	int fd = open_dev(path, O_RDONLY | O_NONBLOCK);
