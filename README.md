@@ -1,4 +1,4 @@
-# sbpipe - character device kiểu pipe (BTL môn Lập trình điều khiển thiết bị)
+# sbpipe - character device kiểu pipe
 
 Nguyễn Tuấn Linh - 23020831 - ELT3297_1
 
