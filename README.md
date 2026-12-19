@@ -11,7 +11,7 @@ một mutex và hai wait queue (đọc / ghi).
 | Đường dẫn | Nội dung |
 |---|---|
 | `sbpipe.c` | driver |
-| `Makefile` | biên dịch module, bộ test, hai bản driver lỗi; `make send` chép sang QEMU |
+| `Makefile` | biên dịch module, bộ test, hai bản driver lỗi, `make send` chép sang QEMU |
 | `run_tests.sh` | chạy toàn bộ bộ test, mã thoát 0 khi tất cả đạt |
 | `tests/sbtest.c` | test chức năng T01-T13 (mỗi lần chạy một test) |
 | `tests/stress.c` | T15 (4 ghi / 4 đọc, bản ghi tự kiểm) và T16 (dòng byte) |
