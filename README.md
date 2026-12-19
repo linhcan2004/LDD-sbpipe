@@ -28,13 +28,13 @@ Biên dịch trên máy host (WSL Ubuntu 24.04) với header của kernel đó.
 
 ```sh
 make            # sbpipe.ko, tests/sbtest, tests/stress, broken/*/sbpipe.ko
-make send       # chép sang ~/sbpipe trong máy ảo (ssh cổng 2222)
+make send       # chép sang ~/sbpipe trong máy ảo
 ```
 
 ## Nạp module (trong máy ảo)
 
 ```sh
-sudo insmod sbpipe.ko                 # capacity mặc định 4096
+sudo insmod sbpipe.ko                 
 sudo insmod sbpipe.ko capacity=128 trace=1
 ls -l /dev/sbpipe*
 sudo rmmod sbpipe
