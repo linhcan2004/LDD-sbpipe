@@ -2,7 +2,7 @@
 
 Nguyễn Tuấn Linh - 23020831 - ELT3297_1
 
-`sbpipe.ko` phát triển từ `simplebuf` (Lecture 9, step12.c): hai thiết bị
+`sbpipe.ko` phát triển từ `simplebuf`: hai thiết bị
 `/dev/sbpipe0`, `/dev/sbpipe1`, mỗi thiết bị một ring buffer `capacity` byte,
 một mutex và hai wait queue (đọc / ghi).
 
